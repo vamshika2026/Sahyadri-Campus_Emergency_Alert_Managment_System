@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Alert System — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <h1>Campus Emergency Alert System</h1>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span id="username-display"></span>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Banner -->
+    <div id="banner" class="alert-banner"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card red">
+        <h3 id="stat-active">0</h3>
+        <p>Active Alerts</p>
+      </div>
+      <div class="stat-card green">
+        <h3 id="stat-resolved">0</h3>
+        <p>Resolved Alerts</p>
+      </div>
+      <div class="stat-card orange">
+        <h3 id="stat-incidents">0</h3>
+        <p>Open Incidents</p>
+      </div>
+      <div class="stat-card purple">
+        <h3 id="stat-zones">0</h3>
+        <p>Active Zones</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('alerts')">Alerts</button>
+        <button class="tab-btn" onclick="switchTab('zones')">Zones</button>
+        <button class="tab-btn" onclick="switchTab('incidents')">Incidents</button>
+        <button class="tab-btn" onclick="switchTab('notifications')">My Notifications</button>
+      </div>
+
+      <!-- Alerts Tab -->
+      <div class="tab-content active" id="tab-alerts">
+        <div class="card-header">
+          <h2>All Alerts</h2>
+          <button class="btn btn-danger btn-sm" onclick="openModal('alert-modal')">+ New Alert</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Title</th><th>Type</th><th>Severity</th><th>Status</th><th>Issued At</th><th>Action</th></tr>
+          </thead>
+          <tbody id="alerts-table">
+            <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Zones Tab -->
+      <div class="tab-content" id="tab-zones">
+        <div class="card-header">
+          <h2>Campus Zones</h2>
+          <button class="btn btn-primary btn-sm" onclick="openModal('zone-modal')">+ New Zone</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Zone Name</th><th>Code</th><th>Buildings</th><th>Capacity</th><th>Status</th></tr>
+          </thead>
+          <tbody id="zones-table">
+            <tr><td colspan="5" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Incidents Tab -->
+      <div class="tab-content" id="tab-incidents">
+        <div class="card-header">
+          <h2>Reported Incidents</h2>
+          <button class="btn btn-warning btn-sm" onclick="openModal('incident-modal')">+ Report Incident</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Description</th><th>Location</th><th>Status</th><th>Reported At</th></tr>
+          </thead>
+          <tbody id="incidents-table">
+            <tr><td colspan="5" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Notifications Tab -->
+      <div class="tab-content" id="tab-notifications">
+        <div class="card-header"><h2>My Notifications</h2></div>
+        <table>
+          <thead>
+            <tr><th>Alert</th><th>Type</th><th>Channel</th><th>Status</th><th>Sent At</th><th>Action</th></tr>
+          </thead>
+          <tbody id="notifs-table">
+            <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Alert Modal -->
+  <div class="modal-overlay" id="alert-modal">
+    <div class="modal">
+      <h3>Create New Alert</h3>
+      <div class="form-group">
+        <label>Alert Type</label>
+        <select id="a-type">
+          <option value="fire">Fire</option>
+          <option value="flood">Flood</option>
+          <option value="medical">Medical</option>
+          <option value="security">Security</option>
+          <option value="earthquake">Earthquake</option>
+          <option value="drill">Drill</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Severity</label>
+        <select id="a-severity">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="a-title" placeholder="e.g. Fire in Lab Block" />
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea id="a-message" rows="3" placeholder="Full alert message..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Affected Zone</label>
+        <select id="a-zone"></select>
+      </div>
+      <div class="form-group">
+        <label>Broadcast Channels</label>
+        <div style="display:flex; gap:14px; margin-top:6px;">
+          <label><input type="checkbox" value="sms"   checked> SMS</label>
+          <label><input type="checkbox" value="email" checked> Email</label>
+          <label><input type="checkbox" value="push"> Push</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('alert-modal')">Cancel</button>
+        <button class="btn btn-danger" onclick="createAlert()">Send Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Zone Modal -->
+  <div class="modal-overlay" id="zone-modal">
+    <div class="modal">
+      <h3>Add New Zone</h3>
+      <div class="form-group">
+        <label>Zone Name</label>
+        <input type="text" id="z-name" placeholder="e.g. Engineering Block" />
+      </div>
+      <div class="form-group">
+        <label>Zone Code</label>
+        <input type="text" id="z-code" placeholder="e.g. ENG" />
+      </div>
+      <div class="form-group">
+        <label>Buildings (comma separated)</label>
+        <input type="text" id="z-buildings" placeholder="e.g. ENG-A, ENG-B" />
+      </div>
+      <div class="form-group">
+        <label>Capacity</label>
+        <input type="number" id="z-capacity" placeholder="e.g. 500" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('zone-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="createZone()">Add Zone</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Incident Modal -->
+  <div class="modal-overlay" id="incident-modal">
+    <div class="modal">
+      <h3>Report Incident</h3>
+      <div class="form-group">
+        <label>Incident Type</label>
+        <select id="i-type">
+          <option value="fire">Fire</option>
+          <option value="medical">Medical</option>
+          <option value="suspicious_activity">Suspicious Activity</option>
+          <option value="structural">Structural</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="i-desc" rows="3" placeholder="Describe what you saw..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Zone</label>
+        <select id="i-zone"></select>
+      </div>
+      <div class="form-group">
+        <label>Building</label>
+        <input type="text" id="i-building" placeholder="e.g. Chemistry Lab" />
+      </div>
+      <div class="form-group">
+        <label>Floor & Room</label>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="i-floor" placeholder="Floor e.g. 2" />
+          <input type="text" id="i-room"  placeholder="Room e.g. Lab 204" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('incident-modal')">Cancel</button>
+        <button class="btn btn-warning" onclick="reportIncident()">Submit Report</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    const user  = JSON.parse(localStorage.getItem("user") || "{}");
+    if (!token) window.location.href = "index.html";
+
+    document.getElementById("username-display").textContent = user.name + " (" + user.role + ")";
+
+    const api = async (url, opts = {}) => {
+      const headers = { Authorization: "Bearer " + token, ...(opts.headers || {}) };
+      if (opts.body) headers["Content-Type"] = "application/json";
+      const response = await fetch(url, {
+        ...opts,
+        headers
+      });
+      const text = await response.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text || response.statusText || "Invalid server response" }; }
+      if (!response.ok) throw new Error(data.message || response.statusText || "Request failed");
+      return data;
+    };
+
+    function showBanner(msg, type) {
+      const b = document.getElementById("banner");
+      b.textContent = msg;
+      b.className = "alert-banner show " + type;
+      setTimeout(() => b.classList.remove("show"), 3000);
+    }
+
+    function openModal(id)  { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      event.target.classList.add("active");
+      if (name === "notifications") loadNotifications();
+    }
+
+    // ── LOAD DATA ──────────────────────────────────────────────
+    let allZones = [];
+
+    async function loadAll() {
+      await loadZones();
+      await loadAlerts();
+      await loadIncidents();
+      loadStats();
+    }
+
+    async function loadZones() {
+      const zones = await api("/api/zones");
+      allZones = zones;
+      document.getElementById("stat-zones").textContent = zones.length;
+
+      // populate zone dropdowns
+      ["a-zone","i-zone"].forEach(id => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = zones.map(z => `<option value="${z._id}">${z.zone_name}</option>`).join("");
+      });
+
+      document.getElementById("zones-table").innerHTML = zones.length ? zones.map(z => `
+        <tr>
+          <td><strong>${z.zone_name}</strong></td>
+          <td>${z.zone_code}</td>
+          <td>${z.buildings?.join(", ") || "—"}</td>
+          <td>${z.capacity || "—"}</td>
+          <td><span class="badge badge-medical">Active</span></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No zones found</td></tr>`;
+    }
+
+    async function loadAlerts() {
+      const alerts = await api("/api/alerts");
+      const active   = alerts.filter(a => a.status === "active").length;
+      const resolved = alerts.filter(a => a.status === "resolved").length;
+      document.getElementById("stat-active").textContent   = active;
+      document.getElementById("stat-resolved").textContent = resolved;
+
+      document.getElementById("alerts-table").innerHTML = alerts.length ? alerts.map(a => `
+        <tr>
+          <td><strong>${a.title}</strong></td>
+          <td><span class="badge badge-${a.alert_type}">${a.alert_type}</span></td>
+          <td><span class="badge badge-${a.severity}">${a.severity}</span></td>
+          <td><span class="badge badge-${a.status}">${a.status}</span></td>
+          <td>${a.issued_at ? new Date(a.issued_at).toLocaleString() : "—"}</td>
+          <td>
+            ${a.status === "active" ? `<button class="btn btn-success btn-sm" onclick="updateStatus('${a._id}','resolved')">Resolve</button>` : ""}
+            ${a.status === "active" ? `<button class="btn btn-sm" style="margin-left:4px" onclick="updateStatus('${a._id}','cancelled')">Cancel</button>` : ""}
+          </td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No alerts found</td></tr>`;
+    }
+
+    async function loadIncidents() {
+      const incidents = await api("/api/incidents");
+      document.getElementById("stat-incidents").textContent = incidents.filter(i => i.status === "open").length;
+
+      document.getElementById("incidents-table").innerHTML = incidents.length ? incidents.map(i => `
+        <tr>
+          <td><span class="badge badge-${i.incident_type}">${i.incident_type}</span></td>
+          <td>${i.description?.substring(0,60)}...</td>
+          <td>${i.location?.building || "—"}, Floor ${i.location?.floor || "?"}</td>
+          <td><span class="badge badge-${i.status === 'open' ? 'active' : 'resolved'}">${i.status}</span></td>
+          <td>${new Date(i.reported_at).toLocaleString()}</td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty-state">No incidents reported</td></tr>`;
+    }
+
+    async function loadNotifications() {
+      const notifs = await api("/api/notifications/my");
+      document.getElementById("notifs-table").innerHTML = notifs.length ? notifs.map(n => `
+        <tr>
+          <td>${n.alert_id?.title || "—"}</td>
+          <td><span class="badge badge-${n.alert_id?.alert_type}">${n.alert_id?.alert_type || "—"}</span></td>
+          <td>${n.channel}</td>
+          <td><span class="badge badge-${n.status === 'read' ? 'resolved' : 'active'}">${n.status}</span></td>
+          <td>${n.sent_at ? new Date(n.sent_at).toLocaleString() : "—"}</td>
+          <td>${n.status !== "read" ? `<button class="btn btn-success btn-sm" onclick="markRead('${n._id}')">Mark Read</button>` : "✓"}</td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No notifications</td></tr>`;
+    }
+
+    function loadStats() {}
+
+    // ── ACTIONS ────────────────────────────────────────────────
+    async function createAlert() {
+      const channels = [...document.querySelectorAll("#alert-modal input[type=checkbox]:checked")].map(c => c.value);
+      const body = {
+        alert_type:         document.getElementById("a-type").value,
+        severity:           document.getElementById("a-severity").value,
+        title:              document.getElementById("a-title").value,
+        message:            document.getElementById("a-message").value,
+        affected_zones:     [document.getElementById("a-zone").value],
+        broadcast_channels: channels
+      };
+      const res = await api("/api/alerts", { method: "POST", body: JSON.stringify(body) });
+      if (res.alert) {
+        closeModal("alert-modal");
+        showBanner("Alert sent successfully! " + res.notifications_sent + " notifications dispatched.", "success");
+        loadAlerts();
+      } else {
+        showBanner(res.message || "Failed to create alert", "error");
+      }
+    }
+
+    async function createZone() {
+      const body = {
+        zone_name: document.getElementById("z-name").value,
+        zone_code: document.getElementById("z-code").value,
+        buildings: document.getElementById("z-buildings").value.split(",").map(b => b.trim()),
+        capacity:  Number(document.getElementById("z-capacity").value)
+      };
+      const res = await api("/api/zones", { method: "POST", body: JSON.stringify(body) });
+      if (res._id) {
+        closeModal("zone-modal");
+        showBanner("Zone created successfully!", "success");
+        loadZones();
+      } else {
+        showBanner(res.message || "Failed to create zone", "error");
+      }
+    }
+
+    async function reportIncident() {
+      const body = {
+        incident_type: document.getElementById("i-type").value,
+        description:   document.getElementById("i-desc").value,
+        location: {
+          zone_id:  document.getElementById("i-zone").value,
+          building: document.getElementById("i-building").value,
+          floor:    document.getElementById("i-floor").value,
+          room:     document.getElementById("i-room").value
+        }
+      };
+      const res = await api("/api/incidents", { method: "POST", body: JSON.stringify(body) });
+      if (res._id) {
+        closeModal("incident-modal");
+        showBanner("Incident reported successfully!", "success");
+        loadIncidents();
+      } else {
+        showBanner(res.message || "Failed to report incident", "error");
+      }
+    }
+
+    async function updateStatus(id, status) {
+      const res = await api("/api/alerts/" + id + "/status", { method: "PUT", body: JSON.stringify({ status }) });
+      if (res._id) {
+        showBanner("Alert marked as " + status, "success");
+        loadAlerts();
+      }
+    }
+
+    async function markRead(id) {
+      await api("/api/notifications/" + id + "/read", { method: "PUT" });
+      showBanner("Marked as read!", "success");
+      loadNotifications();
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "index.html";
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

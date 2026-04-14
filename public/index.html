@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Alert System — Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+  <div class="login-wrapper">
+    <div class="login-box">
+      <h2>Campus Alert System</h2>
+      <p>Sign in to your account</p>
+
+      <div id="error-msg" class="alert-banner error"></div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="admin@campus.edu" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter password" />
+      </div>
+      <button class="btn btn-primary" onclick="login()">Sign In</button>
+
+      <p style="text-align:center; margin-top:16px; font-size:12px; color:#aaa;">
+        Demo: admin@campus.edu / password123
+      </p>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem("token")) window.location.href = "dashboard.html";
+
+    async function login() {
+      const email    = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const errBox   = document.getElementById("error-msg");
+
+      try {
+        const res  = await fetch("/api/auth/login", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ email, password })
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text || "Invalid server response" }; }
+
+        if (!res.ok) throw new Error(data.message || res.statusText || "Login failed");
+
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user",  JSON.stringify(data.user));
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add("show");
+      }
+    }
+
+    document.addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+  </script>
+</body>
+</html>
